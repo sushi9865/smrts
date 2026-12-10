@@ -1,0 +1,2352 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SMARTS | Login & Dashboard</title>
+    <style>
+      /* ===================== GLOBAL DESIGN TOKENS ===================== */
+      :root {
+        --primary: #5b6cff;
+        --teal: #2a9d8f;
+        --accent: #b56cff;
+        --warn: #f0a030;
+        --danger: #d64545;
+        --success: #1e9e62;
+        --bg: #f4f6fc;
+        --surface: #ffffff;
+        --field: #f2f4fa;
+        --text: #1b2233;
+        --muted: #7a8397;
+        --border: #e2e6ef;
+        --shadow: 0 16px 40px rgba(27, 34, 51, 0.08);
+        --gradient: linear-gradient(90deg, var(--primary), var(--teal));
+        --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --sidebar-w: 240px;
+        --error: #d64545;
+        --error-soft: #fdecec;
+      }
+      [data-theme="dark"] {
+        --bg: #0c111c;
+        --surface: #161d2c;
+        --field: #1e2638;
+        --text: #f2f5fb;
+        --muted: #8d96ab;
+        --border: #2a3348;
+        --shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+        --error-soft: #3a1f24;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        font-family:
+          "Segoe UI",
+          system-ui,
+          -apple-system,
+          Roboto,
+          Arial,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        transition:
+          background 0.4s,
+          color 0.4s;
+        overflow-x: hidden;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      .hidden {
+        display: none !important;
+      }
+
+      /* ===================== LOGIN PAGE (CLEAN & CENTERED) ===================== */
+      .login-page {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        background: var(--bg);
+        transition:
+          opacity 0.5s var(--ease),
+          visibility 0.5s;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .login-page.hide {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .bg-blobs {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .blob {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(70px);
+        opacity: 0.45;
+        animation: drift 18s ease-in-out infinite alternate;
+      }
+      .blob.b1 {
+        width: 420px;
+        height: 420px;
+        background: var(--primary);
+        top: -120px;
+        left: -100px;
+      }
+      .blob.b2 {
+        width: 380px;
+        height: 380px;
+        background: var(--teal);
+        bottom: -120px;
+        right: -80px;
+        animation-delay: -6s;
+      }
+      .blob.b3 {
+        width: 260px;
+        height: 260px;
+        background: var(--accent);
+        top: 40%;
+        left: 55%;
+        animation-delay: -11s;
+        opacity: 0.3;
+      }
+      @keyframes drift {
+        from {
+          transform: translate(0, 0) scale(1);
+        }
+        to {
+          transform: translate(60px, 40px) scale(1.12);
+        }
+      }
+
+      .login-page .page {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        margin: auto;
+      }
+
+      /* Login card - Centered, no left panel */
+      .login-card {
+        width: 100%;
+        max-width: 480px;
+        display: grid;
+        grid-template-columns: 1fr;
+        background: var(--surface);
+        border-radius: 26px;
+        box-shadow: 0 24px 60px rgba(27, 34, 51, 0.12);
+        overflow: hidden;
+        transform-style: preserve-3d;
+        transition: transform 0.25s var(--ease);
+        will-change: transform;
+        animation: cardIn 0.9s var(--ease) both;
+      }
+      @keyframes cardIn {
+        from {
+          opacity: 0;
+          transform: translateY(40px) scale(0.96);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .login-form-panel {
+        padding: 34px 26px 30px;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+      @media (min-width: 768px) {
+        .login-form-panel {
+          padding: 46px 56px 40px;
+        }
+      }
+
+      .login-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 26px;
+        opacity: 0;
+        animation: slideUp 0.6s var(--ease) 0.2s forwards;
+      }
+      .login-logo {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        font-size: 1.2rem;
+      }
+
+      .login-logo-mark {
+        position: relative;
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: var(--gradient);
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-weight: 800;
+      }
+      .login-logo-plus {
+        color: var(--accent);
+      }
+
+      .login-theme-toggle {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: var(--field);
+        color: var(--text);
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        font-size: 1rem;
+        transition: transform 0.4s var(--ease);
+      }
+      .login-theme-toggle:hover {
+        transform: rotate(180deg);
+      }
+      .login-theme-toggle:focus-visible,
+      .login-btn:focus-visible,
+      .login-field input:focus-visible,
+      .login-chip:focus-visible,
+      .login-link:focus-visible {
+        outline: 3px solid rgba(91, 108, 255, 0.45);
+        outline-offset: 2px;
+      }
+
+      .login-stagger {
+        opacity: 0;
+        animation: slideUp 0.6s var(--ease) forwards;
+      }
+      .d1 {
+        animation-delay: 0.3s !important;
+      }
+      .d2 {
+        animation-delay: 0.42s !important;
+      }
+      .d3 {
+        animation-delay: 0.54s !important;
+      }
+      .d4 {
+        animation-delay: 0.66s !important;
+      }
+      .d5 {
+        animation-delay: 0.78s !important;
+      }
+      .d6 {
+        animation-delay: 0.9s !important;
+      }
+      .d7 {
+        animation-delay: 1.02s !important;
+      }
+      @keyframes slideUp {
+        from {
+          opacity: 0;
+          transform: translateY(18px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .login-greeting {
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      .login-title {
+        font-size: 1.9rem;
+        font-weight: 800;
+        margin: 4px 0 6px;
+      }
+      .login-subtitle {
+        color: var(--muted);
+        font-size: 0.92rem;
+        line-height: 1.5;
+        margin-bottom: 24px;
+      }
+
+      .login-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-bottom: 8px;
+        display: block;
+      }
+      .login-roles {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+      @media (min-width: 1024px) {
+        .login-roles {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+      .login-chip {
+        padding: 10px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--field);
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s var(--ease);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .login-chip:hover {
+        color: var(--text);
+        transform: translateY(-2px);
+      }
+      .login-chip[aria-checked="true"] {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+        box-shadow: 0 10px 22px rgba(91, 108, 255, 0.35);
+        animation: pop 0.4s var(--ease);
+      }
+      @keyframes pop {
+        0% {
+          transform: scale(0.92);
+        }
+        60% {
+          transform: scale(1.05);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      .login-field {
+        margin-bottom: 16px;
+      }
+      .login-field-wrap {
+        position: relative;
+      }
+      .login-field-icon {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--muted);
+        transition:
+          color 0.3s,
+          transform 0.3s var(--ease);
+        pointer-events: none;
+      }
+      .login-field input {
+        width: 100%;
+        height: 54px;
+        padding: 0 46px;
+        border-radius: 14px;
+        border: 1px solid transparent;
+        background: var(--field);
+        color: var(--text);
+        font-size: 0.95rem;
+        transition:
+          border-color 0.25s,
+          box-shadow 0.25s,
+          background 0.25s;
+      }
+      .login-field input::placeholder {
+        color: var(--muted);
+      }
+      .login-field input:focus {
+        outline: none;
+        background: var(--surface);
+        border-color: var(--primary);
+        box-shadow: 0 0 0 4px rgba(91, 108, 255, 0.15);
+      }
+      .login-field input:focus ~ .login-field-icon {
+        color: var(--primary);
+        transform: translateY(-50%) scale(1.15);
+      }
+
+      .login-field.error input {
+        border-color: var(--error);
+        animation: shake 0.45s;
+      }
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        20% {
+          transform: translateX(-8px);
+        }
+        40% {
+          transform: translateX(8px);
+        }
+        60% {
+          transform: translateX(-5px);
+        }
+        80% {
+          transform: translateX(4px);
+        }
+      }
+      .login-field-error {
+        color: var(--error);
+        font-size: 0.8rem;
+        margin-top: 6px;
+        min-height: 1em;
+      }
+
+      .login-eye {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 1rem;
+        padding: 6px;
+        border-radius: 8px;
+        transition: color 0.2s;
+      }
+      .login-eye:hover {
+        color: var(--primary);
+      }
+
+      .login-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 2px 0 22px;
+        font-size: 0.85rem;
+      }
+      .login-remember {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .login-remember input {
+        accent-color: var(--primary);
+        width: 16px;
+        height: 16px;
+      }
+      .login-link {
+        color: var(--primary);
+        text-decoration: none;
+        font-weight: 600;
+        position: relative;
+      }
+      .login-link::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: -3px;
+        width: 0;
+        height: 2px;
+        background: var(--primary);
+        transition: width 0.3s var(--ease);
+      }
+      .login-link:hover::after {
+        width: 100%;
+      }
+
+      .login-btn {
+        position: relative;
+        overflow: hidden;
+        width: 100%;
+        height: 56px;
+        border: none;
+        border-radius: 14px;
+        background: var(--gradient);
+        color: #fff;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 14px 28px rgba(91, 108, 255, 0.32);
+        transition:
+          transform 0.2s,
+          box-shadow 0.3s,
+          background 0.4s,
+          opacity 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+      }
+      .login-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 18px 34px rgba(91, 108, 255, 0.4);
+      }
+      .login-btn:active {
+        transform: translateY(0) scale(0.99);
+      }
+      .login-btn:disabled {
+        cursor: not-allowed;
+      }
+      .login-btn .ripple {
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.5);
+        transform: scale(0);
+        animation: rippleBtn 0.6s linear;
+        pointer-events: none;
+      }
+      @keyframes rippleBtn {
+        to {
+          transform: scale(4);
+          opacity: 0;
+        }
+      }
+      .login-btn .spinner {
+        width: 20px;
+        height: 20px;
+        border: 2.5px solid rgba(255, 255, 255, 0.4);
+        border-top-color: #fff;
+        border-radius: 50%;
+        display: none;
+        animation: spin 0.8s linear infinite;
+      }
+      .login-btn.loading .spinner {
+        display: inline-block;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .login-btn.success {
+        background: var(--success);
+        box-shadow: 0 14px 28px rgba(30, 158, 98, 0.35);
+      }
+      .login-check {
+        width: 26px;
+        height: 26px;
+        display: none;
+      }
+      .login-btn.success .login-check {
+        display: inline-block;
+      }
+      .login-check path {
+        stroke: #fff;
+        stroke-width: 3;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 30;
+        stroke-dashoffset: 30;
+        animation: draw 0.5s 0.1s forwards;
+      }
+      @keyframes draw {
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+      .login-btn.success .login-btn-text {
+        display: none;
+      }
+
+      .login-message {
+        margin-top: 16px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        font-size: 0.88rem;
+        display: none;
+      }
+      .login-message.show {
+        display: block;
+        animation: slideUp 0.35s var(--ease);
+      }
+      .login-message.error {
+        background: var(--error-soft);
+        color: var(--error);
+      }
+      .login-message.success {
+        background: #e8f8ef;
+        color: #1e7f4f;
+      }
+
+      .login-footer {
+        margin-top: auto;
+        padding-top: 26px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.82rem;
+        line-height: 1.6;
+      }
+      .login-footer-logo {
+        margin-top: 18px;
+        font-weight: 800;
+        color: var(--text);
+      }
+
+      @media (max-width: 360px) {
+        .login-title {
+          font-size: 1.6rem;
+        }
+      }
+
+      /* ===================== DASHBOARD ===================== */
+      .dashboard-app {
+        display: grid;
+        grid-template-columns: 1fr;
+        min-height: 100vh;
+      }
+      .dashboard-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: var(--sidebar-w);
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        padding: 26px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        transform: translateX(-100%);
+        transition: transform 0.4s var(--ease);
+        z-index: 50;
+        overflow-y: auto;
+      }
+      .dashboard-sidebar.open {
+        transform: translateX(0);
+        box-shadow: var(--shadow);
+      }
+      .dashboard-logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        font-size: 1.15rem;
+        padding: 0 8px 22px;
+      }
+
+      .dashboard-logo-mark {
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        background: var(--gradient);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+      }
+      .dashboard-logo span.plus {
+        color: var(--accent);
+      }
+
+      /* Sidebar Section Labels */
+      .dashboard-nav-label {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--muted);
+        padding: 14px 14px 6px;
+        font-weight: 700;
+        margin-top: 8px;
+      }
+
+      .dashboard-nav-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        color: var(--muted);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.92rem;
+        cursor: pointer;
+        border: none;
+        background: none;
+        text-align: left;
+        width: 100%;
+        transition:
+          background 0.25s,
+          color 0.25s,
+          transform 0.25s var(--ease);
+      }
+      .dashboard-nav-item:hover {
+        background: var(--field);
+        color: var(--text);
+        transform: translateX(4px);
+      }
+      .dashboard-nav-item.active {
+        background: var(--primary);
+        color: #fff;
+        box-shadow: 0 10px 22px rgba(91, 108, 255, 0.3);
+      }
+      .dashboard-nav-item .count {
+        margin-left: auto;
+        background: var(--danger);
+        color: #fff;
+        font-size: 0.72rem;
+        padding: 2px 7px;
+        border-radius: 999px;
+      }
+      .dashboard-logout {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        color: var(--danger);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.92rem;
+        transition: background 0.25s;
+        margin-top: 6px;
+      }
+      .dashboard-logout:hover {
+        background: var(--field);
+      }
+      .dashboard-sidebar-foot {
+        margin-top: auto;
+        font-size: 0.8rem;
+        color: var(--muted);
+        padding: 14px;
+        background: var(--field);
+        border-radius: 14px;
+      }
+      .dashboard-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.35);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s;
+        z-index: 40;
+      }
+      .dashboard-overlay.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .dashboard-main {
+        padding: 20px;
+        min-width: 0;
+        animation: fadeIn 0.6s var(--ease);
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .dashboard-topbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 22px;
+        flex-wrap: wrap;
+      }
+      .dashboard-menu-btn {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        cursor: pointer;
+        font-size: 1.1rem;
+      }
+      .dashboard-greet {
+        flex: 1;
+        min-width: 200px;
+      }
+      .dashboard-greet h1 {
+        font-size: 1.5rem;
+        font-weight: 800;
+      }
+      .dashboard-greet p {
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin-top: 2px;
+      }
+
+      .dashboard-role-switch {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 4px 4px 4px 14px;
+        font-size: 0.85rem;
+      }
+      .dashboard-role-switch select {
+        border: none;
+        background: var(--field);
+        border-radius: 999px;
+        padding: 7px 12px;
+        cursor: pointer;
+        outline: none;
+      }
+      .dashboard-icon-btn {
+        position: relative;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        cursor: pointer;
+        font-size: 1rem;
+        transition: transform 0.3s var(--ease);
+      }
+      .dashboard-icon-btn:hover {
+        transform: rotate(12deg);
+      }
+      .dashboard-icon-btn .badge {
+        position: absolute;
+        top: -3px;
+        right: -3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--danger);
+        color: #fff;
+        font-size: 0.68rem;
+        display: grid;
+        place-items: center;
+        animation: pulseBadge 2s infinite;
+      }
+      @keyframes pulseBadge {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.15);
+        }
+      }
+
+      .dashboard-kpis {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+      .dashboard-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 20px;
+        box-shadow: var(--shadow);
+        opacity: 0;
+        transform: translateY(16px);
+        animation: cardUp 0.6s var(--ease) forwards;
+        transition:
+          transform 0.3s var(--ease),
+          box-shadow 0.3s;
+      }
+      .dashboard-card:nth-child(1) {
+        animation-delay: 0.05s;
+      }
+      .dashboard-card:nth-child(2) {
+        animation-delay: 0.12s;
+      }
+      .dashboard-card:nth-child(3) {
+        animation-delay: 0.19s;
+      }
+      .dashboard-card:nth-child(4) {
+        animation-delay: 0.26s;
+      }
+      @keyframes cardUp {
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .dashboard-kpi {
+        position: relative;
+        overflow: hidden;
+      }
+      .dashboard-kpi:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 22px 46px rgba(27, 34, 51, 0.14);
+      }
+      .dashboard-kpi .label {
+        color: var(--muted);
+        font-size: 0.82rem;
+        font-weight: 600;
+      }
+      .dashboard-kpi .value {
+        font-size: 1.9rem;
+        font-weight: 800;
+        margin: 6px 0 4px;
+        font-variant-numeric: tabular-nums;
+      }
+      .dashboard-kpi .trend {
+        font-size: 0.8rem;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .dashboard-kpi .icon {
+        position: absolute;
+        right: 16px;
+        top: 16px;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        font-size: 1.1rem;
+      }
+
+      .dashboard-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .dashboard-card h3 {
+        font-size: 1rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+        gap: 8px;
+      }
+      .dashboard-card h3 small {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 0.8rem;
+      }
+
+      .dashboard-bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+        height: 220px;
+        padding-top: 10px;
+      }
+      .dashboard-bar-col {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        height: 100%;
+        justify-content: flex-end;
+      }
+      .dashboard-bar {
+        width: 100%;
+        max-width: 54px;
+        border-radius: 12px 12px 6px 6px;
+        background: var(--gradient);
+        height: 0;
+        transition:
+          height 1.1s var(--ease),
+          filter 0.3s;
+        position: relative;
+        cursor: pointer;
+      }
+      .dashboard-bar:hover {
+        filter: brightness(1.12) saturate(1.1);
+      }
+      .dashboard-bar::after {
+        content: attr(data-val);
+        position: absolute;
+        top: -26px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 0.78rem;
+        font-weight: 700;
+        opacity: 0;
+        transition: opacity 0.3s;
+      }
+      .dashboard-bar:hover::after {
+        opacity: 1;
+      }
+      .dashboard-bar-label {
+        font-size: 0.78rem;
+        color: var(--muted);
+        text-align: center;
+        line-height: 1.2;
+      }
+
+      .dashboard-ring-wrap {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+      .dashboard-ring {
+        position: relative;
+        width: 120px;
+        height: 120px;
+        flex-shrink: 0;
+      }
+      .dashboard-ring svg {
+        transform: rotate(-90deg);
+        width: 120px;
+        height: 120px;
+      }
+      .dashboard-ring circle {
+        fill: none;
+        stroke-width: 10;
+      }
+      .dashboard-ring .track {
+        stroke: var(--field);
+      }
+      .dashboard-ring .fill {
+        stroke: url(#grad);
+        stroke-linecap: round;
+        stroke-dasharray: 339.3;
+        stroke-dashoffset: 339.3;
+        transition: stroke-dashoffset 1.4s var(--ease) 0.2s;
+      }
+      .dashboard-ring .center {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 1.3rem;
+      }
+      .dashboard-ring-stats {
+        display: grid;
+        gap: 10px;
+        font-size: 0.88rem;
+        flex: 1;
+      }
+      .dashboard-ring-stats div {
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .dashboard-readers {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      .dashboard-reader {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px;
+        border-radius: 14px;
+        background: var(--field);
+        font-size: 0.88rem;
+        transition: transform 0.25s var(--ease);
+      }
+      .dashboard-reader:hover {
+        transform: scale(1.03);
+      }
+      .dashboard-reader .led {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--muted);
+        animation: none;
+        flex-shrink: 0;
+      }
+      .dashboard-reader.off .led {
+        background: var(--danger);
+      }
+      .dashboard-reader.warn .led {
+        background: var(--warn);
+      }
+      .dashboard-reader small {
+        display: block;
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+
+      .dashboard-report {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        margin-bottom: 10px;
+        transition:
+          transform 0.25s var(--ease),
+          border-color 0.25s;
+      }
+      .dashboard-report:hover {
+        transform: translateX(4px);
+        border-color: var(--primary);
+      }
+      .dashboard-report .meta {
+        flex: 1;
+        font-size: 0.9rem;
+      }
+      .dashboard-report .meta small {
+        display: block;
+        color: var(--muted);
+      }
+      .dashboard-btn-sm {
+        border: none;
+        padding: 8px 14px;
+        border-radius: 10px;
+        background: var(--gradient);
+        color: #fff;
+        font-weight: 600;
+        font-size: 0.82rem;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.2s;
+      }
+      .dashboard-btn-sm:hover {
+        transform: translateY(-1px);
+      }
+      .dashboard-btn-sm:active {
+        transform: scale(0.96);
+      }
+
+      .dashboard-toast-wrap {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        display: grid;
+        gap: 10px;
+        z-index: 90;
+      }
+      .dashboard-toast {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--success);
+        padding: 14px 16px;
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        font-size: 0.88rem;
+        min-width: 240px;
+        animation:
+          toastIn 0.4s var(--ease),
+          toastOut 0.4s ease 2.8s forwards;
+      }
+      @keyframes toastIn {
+        from {
+          opacity: 0;
+          transform: translateY(20px) scale(0.96);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes toastOut {
+        to {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+      }
+
+      /* ===== Intro Banner (Dashboard Only) ===== */
+      .dashboard-intro {
+        background: var(--gradient);
+        color: #fff;
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 20px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        animation: slideUp 0.6s var(--ease) both;
+      }
+      .dashboard-intro h2 {
+        font-size: 1.4rem;
+        font-weight: 800;
+        margin-bottom: 4px;
+      }
+      .dashboard-intro p {
+        font-size: 0.95rem;
+        line-height: 1.5;
+        opacity: 0.95;
+        max-width: 600px;
+      }
+
+      /* ===== Login Loading Popup ===== */
+      .login-loading-popup {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        background: rgba(12, 17, 28, 0.85);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.4s var(--ease);
+        backdrop-filter: blur(6px);
+      }
+      .login-loading-popup.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .login-loading-spinner {
+        width: 60px;
+        height: 60px;
+        border: 5px solid rgba(255, 255, 255, 0.15);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 20px;
+      }
+      .login-loading-popup p {
+        color: #fff;
+        font-size: 1.1rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+      }
+
+      /* ===== Navigation Loading Overlay ===== */
+      .view-loading-overlay {
+        position: absolute;
+        inset: 0;
+        background: var(--bg);
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s var(--ease);
+        border-radius: 20px;
+      }
+      .view-loading-overlay.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .view-spinner {
+        width: 40px;
+        height: 40px;
+        border: 4px solid var(--border);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 12px;
+      }
+      .view-loading-overlay p {
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      /* ===== Notifications Panel ===== */
+      .notifications-panel {
+        position: fixed;
+        top: 70px;
+        right: 18px;
+        width: 320px;
+        background: var(--surface);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+        z-index: 100;
+        display: flex;
+        flex-direction: column;
+        max-height: 400px;
+        overflow-y: auto;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(-10px);
+        transition:
+          opacity 0.3s var(--ease),
+          transform 0.3s var(--ease);
+      }
+      .notifications-panel.show {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateY(0);
+      }
+      .notif-header {
+        padding: 16px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .notif-header h4 {
+        font-size: 0.95rem;
+        font-weight: 800;
+      }
+      .notif-header small {
+        color: var(--muted);
+        font-size: 0.75rem;
+        cursor: pointer;
+      }
+      .notif-list {
+        display: flex;
+        flex-direction: column;
+      }
+      .notif-item {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        transition: background 0.2s;
+      }
+      .notif-item:hover {
+        background: var(--field);
+      }
+      .notif-item .notif-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--field);
+        font-size: 0.9rem;
+        flex-shrink: 0;
+      }
+      .notif-item .notif-content {
+        flex: 1;
+        font-size: 0.85rem;
+      }
+      .notif-item .notif-content b {
+        display: block;
+        font-weight: 600;
+      }
+      .notif-item .notif-content small {
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+
+      /* Responsive notifications */
+      @media (max-width: 480px) {
+        .notifications-panel {
+          width: calc(100% - 36px);
+          right: 18px;
+          left: 18px;
+        }
+      }
+
+      .dashboard-main-wrapper {
+        position: relative;
+        min-height: calc(100vh - 40px);
+      }
+
+      /* ===== Dashboard responsive breakpoints ===== */
+      @media (min-width: 768px) {
+        .dashboard-main {
+          padding: 26px 28px;
+        }
+        .dashboard-kpis {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        .dashboard-grid {
+          grid-template-columns: 1.4fr 1fr;
+        }
+        .dashboard-grid .full {
+          grid-column: 1 / -1;
+        }
+      }
+      @media (min-width: 1100px) {
+        .dashboard-app {
+          grid-template-columns: var(--sidebar-w) 1fr;
+        }
+        .dashboard-sidebar {
+          position: sticky;
+          top: 0;
+          height: 100vh;
+          transform: none;
+          box-shadow: none;
+        }
+        .dashboard-menu-btn {
+          display: none;
+        }
+        .dashboard-main {
+          padding: 30px 36px;
+        }
+      }
+      @media (max-width: 420px) {
+        .dashboard-kpi .value {
+          font-size: 1.5rem;
+        }
+        .dashboard-role-switch {
+          padding-right: 4px;
+        }
+        .dashboard-role-switch span {
+          display: none;
+        }
+        .dashboard-bars {
+          height: 180px;
+          gap: 8px;
+        }
+        .dashboard-ring {
+          width: 100px;
+          height: 100px;
+        }
+        .dashboard-ring svg {
+          width: 100px;
+          height: 100px;
+        }
+        .dashboard-readers {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+        .dashboard-card {
+          opacity: 1;
+          transform: none;
+        }
+        .login-stagger,
+        .login-topbar {
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ========== LOGIN PAGE ========== -->
+    <div class="login-page" id="loginPage">
+      <div class="bg-blobs" aria-hidden="true">
+        <div class="blob b1"></div>
+        <div class="blob b2"></div>
+        <div class="blob b3"></div>
+      </div>
+
+      <div class="page">
+        <main class="login-card" id="loginCard">
+          <!-- Form panel only (brand panel removed) -->
+          <section class="login-form-panel">
+            <div class="login-topbar">
+              <div class="login-logo">
+                <div class="login-logo-mark">S</div>
+                <span>SMARTS<span class="login-logo-plus">+</span></span>
+              </div>
+              <button
+                class="login-theme-toggle"
+                id="loginThemeToggle"
+                type="button"
+                aria-label="Switch light and dark mode"
+              >
+                🌙
+              </button>
+            </div>
+
+            <p class="login-greeting login-stagger d1">Hey there,</p>
+            <h1 class="login-title login-stagger d2">Welcome Back</h1>
+            <p class="login-subtitle login-stagger d2">
+              Sign in with the account assigned to you by the IT Administrator.
+            </p>
+
+            <form id="loginForm" novalidate>
+              <span class="login-label login-stagger d3" id="roleLabel"
+                >Sign in as</span
+              >
+              <div
+                class="login-roles login-stagger d3"
+                role="radiogroup"
+                aria-labelledby="roleLabel"
+              >
+                <button
+                  type="button"
+                  class="login-chip"
+                  role="radio"
+                  aria-checked="true"
+                  data-role="Laboratory Staff"
+                >
+                  Lab Staff
+                </button>
+                <button
+                  type="button"
+                  class="login-chip"
+                  role="radio"
+                  aria-checked="false"
+                  data-role="Teacher"
+                >
+                  Teacher
+                </button>
+                <button
+                  type="button"
+                  class="login-chip"
+                  role="radio"
+                  aria-checked="false"
+                  data-role="School Admin"
+                >
+                  School Admin
+                </button>
+                <button
+                  type="button"
+                  class="login-chip"
+                  role="radio"
+                  aria-checked="false"
+                  data-role="IT Admin"
+                >
+                  IT Admin
+                </button>
+              </div>
+
+              <div class="login-field login-stagger d4" id="userField">
+                <div class="login-field-wrap">
+                  <!-- Autocomplete completely disabled and value emptied -->
+                  <input
+                    type="text"
+                    id="username"
+                    placeholder="Username"
+                    autocomplete="off"
+                    maxlength="50"
+                    value=""
+                    name="username_no_autofill"
+                  />
+                  <span class="login-field-icon">👤</span>
+                </div>
+                <div class="login-field-error" id="userError"></div>
+              </div>
+
+              <div class="login-field login-stagger d5" id="passField">
+                <div class="login-field-wrap">
+                  <!-- Autocomplete completely disabled and value emptied -->
+                  <input
+                    type="password"
+                    id="password"
+                    placeholder="Password"
+                    autocomplete="new-password"
+                    maxlength="64"
+                    value=""
+                    name="password_no_autofill"
+                  />
+                  <span class="login-field-icon">🔒</span>
+                  <button
+                    type="button"
+                    class="login-eye"
+                    id="eyeBtn"
+                    aria-label="Show password"
+                  >
+                    👁
+                  </button>
+                </div>
+                <div class="login-field-error" id="passError"></div>
+              </div>
+
+              <div class="login-row login-stagger d6">
+                <label class="login-remember"
+                  ><input type="checkbox" id="remember" /> Remember me</label
+                >
+                <a href="#" class="login-link" id="forgot">Forgot password?</a>
+              </div>
+
+              <div class="login-stagger d7">
+                <button type="submit" class="login-btn" id="submitBtn">
+                  <span class="spinner"></span>
+                  <svg class="login-check" viewBox="0 0 24 24">
+                    <path d="M4 12.5l5 5L20 6.5" />
+                  </svg>
+                  <span class="login-btn-text">Login</span>
+                </button>
+              </div>
+
+              <div class="login-message" id="loginMessage" role="alert"></div>
+            </form>
+
+            <div class="login-footer login-stagger d7">
+              Need access? Contact your IT Administrator.
+              <div class="login-footer-logo">
+                SMARTS<span class="login-logo-plus">+</span>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- ========== LOGIN LOADING POPUP ========== -->
+    <div class="login-loading-popup" id="loginLoadingPopup">
+      <div class="login-loading-spinner"></div>
+      <p>Logging in...</p>
+    </div>
+
+    <!-- ========== DASHBOARD ========== -->
+    <div class="dashboard-app hidden" id="dashboardApp">
+      <svg width="0" height="0" style="position: absolute">
+        <defs>
+          <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#5B6CFF" />
+            <stop offset="100%" stop-color="#2A9D8F" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <div class="dashboard-overlay" id="dashboardOverlay"></div>
+
+      <!-- Notifications Panel -->
+      <div class="notifications-panel" id="notificationsPanel">
+        <div class="notif-header">
+          <h4>Notifications</h4>
+          <small id="clearNotifs" style="cursor: pointer"
+            >Mark all as read</small
+          >
+        </div>
+        <div class="notif-list" id="notifList">
+          <!-- Notifications will be injected here -->
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <aside class="dashboard-sidebar" id="dashboardSidebar">
+        <div class="dashboard-logo">
+          <div class="dashboard-logo-mark">S</div>
+          <span>SMARTS<span class="plus">+</span></span>
+        </div>
+
+        <div class="dashboard-nav-label">Main</div>
+        <button class="dashboard-nav-item active" data-view="dashboard">
+          📊 <span>Dashboard</span>
+        </button>
+        <button
+          class="dashboard-nav-item"
+          data-view="attendance"
+          data-roles="all"
+        >
+          🗂️ <span>Attendance Records</span>
+        </button>
+        <button
+          class="dashboard-nav-item"
+          data-view="locations"
+          data-roles="lab,admin,it"
+        >
+          📍 <span>Monitoring Points</span>
+        </button>
+        <button
+          class="dashboard-nav-item"
+          data-view="reports"
+          data-roles="admin,it,teacher"
+        >
+          📄 <span>Reports</span>
+        </button>
+
+        <div class="dashboard-nav-label">Communication</div>
+        <button
+          class="dashboard-nav-item"
+          data-view="sms"
+          data-roles="admin,it"
+        >
+          💬 <span>SMS Notifications</span>
+          <span class="count" id="smsCount">3</span>
+        </button>
+
+        <div class="dashboard-nav-label">Administration</div>
+        <button
+          class="dashboard-nav-item"
+          data-view="students"
+          data-roles="admin,it"
+        >
+          🎓 <span>Students &amp; Cards</span>
+        </button>
+        <button class="dashboard-nav-item" data-view="users" data-roles="it">
+          👥 <span>User Accounts</span>
+        </button>
+        <button class="dashboard-nav-item" data-view="settings" data-roles="it">
+          ⚙️ <span>System Settings</span>
+        </button>
+
+        <a class="dashboard-logout" href="#" id="logoutBtn"
+          >🚪 <span>Log out</span></a
+        >
+
+        <div class="dashboard-sidebar-foot">
+          Signed in as <b id="sideRole">Lab Staff</b><br />
+          <span
+            id="sideUser"
+            style="font-weight: 600; color: var(--text)"
+          ></span>
+          <br />University of Cebu – Lapu-Lapu and Mandaue
+        </div>
+      </aside>
+
+      <!-- Main content wrapper for loading overlay -->
+      <div class="dashboard-main-wrapper">
+        <!-- Main content -->
+        <main class="dashboard-main" id="dashboardMain">
+          <!-- Intro Banner (moved from login) -->
+          <div class="dashboard-intro">
+            <h2>Attendance, made simple and real-time.</h2>
+            <p>
+              Every RFID tap is recorded the moment it happens, so staff always
+              see who is in class.
+            </p>
+          </div>
+
+          <div class="dashboard-topbar">
+            <button
+              class="dashboard-menu-btn"
+              id="dashboardMenuBtn"
+              aria-label="Open menu"
+            >
+              ☰
+            </button>
+            <div class="dashboard-greet">
+              <h1 id="greeting">Good morning, User</h1>
+              <p id="dateText"></p>
+            </div>
+
+            <div class="dashboard-role-switch">
+              <span>View as</span>
+              <select id="roleSelect" aria-label="Switch role view">
+                <option value="lab">Lab Staff</option>
+                <option value="teacher">Teacher</option>
+                <option value="admin">School Admin</option>
+                <option value="it">IT Admin</option>
+              </select>
+            </div>
+
+            <button
+              class="dashboard-icon-btn"
+              id="themeToggle"
+              aria-label="Toggle theme"
+            >
+              🌙
+            </button>
+            <button
+              class="dashboard-icon-btn"
+              id="bellBtn"
+              aria-label="Notifications"
+            >
+              🔔<span class="badge" id="bellBadge">3</span>
+            </button>
+          </div>
+
+          <!-- Content area that changes based on navigation -->
+          <div id="dashboardContentArea">
+            <!-- Content will be dynamically injected here by JS -->
+          </div>
+        </main>
+
+        <!-- Loading overlay for navigation -->
+        <div class="view-loading-overlay" id="viewLoadingOverlay">
+          <div class="view-spinner"></div>
+          <p>Loading...</p>
+        </div>
+      </div>
+      <!-- /.dashboard-main-wrapper -->
+    </div>
+
+    <div class="dashboard-toast-wrap" id="toasts"></div>
+
+    <script>
+      (function () {
+        // ===================== GLOBAL HELPERS =====================
+        const root = document.documentElement;
+        const loginPage = document.getElementById("loginPage");
+        const dashboardApp = document.getElementById("dashboardApp");
+        const toasts = document.getElementById("toasts");
+        const loginLoadingPopup = document.getElementById("loginLoadingPopup");
+        const notificationsPanel =
+          document.getElementById("notificationsPanel");
+        const notifList = document.getElementById("notifList");
+        const bellBtn = document.getElementById("bellBtn");
+
+        let notifications = [
+          {
+            id: 1,
+            icon: "⏰",
+            title: "Late arrival: UCLM-24-0912",
+            desc: "Lab 3 (Networking) at 8:45 AM",
+            time: "5 min ago",
+            read: false,
+          },
+          {
+            id: 2,
+            icon: "📇",
+            title: "New RFID check-in",
+            desc: "UCLM-25-0309 at Main Entrance",
+            time: "12 min ago",
+            read: false,
+          },
+          {
+            id: 3,
+            icon: "⚠️",
+            title: "Reader offline",
+            desc: "Library Gate is currently offline",
+            time: "30 min ago",
+            read: false,
+          },
+          {
+            id: 4,
+            icon: "✅",
+            title: "SMS delivered",
+            desc: "229 messages sent to parents",
+            time: "1 hour ago",
+            read: true,
+          },
+        ];
+
+        function showToast(text, type) {
+          const t = document.createElement("div");
+          t.className = "dashboard-toast";
+          if (type === "success") t.style.borderLeftColor = "var(--success)";
+          else t.style.borderLeftColor = "var(--primary)";
+          t.textContent = text;
+          toasts.appendChild(t);
+          setTimeout(() => t.remove(), 3300);
+        }
+
+        // Render notifications
+        function renderNotifications() {
+          if (!notifList) return;
+          notifList.innerHTML = "";
+          let unreadCount = 0;
+          notifications.forEach((n) => {
+            if (!n.read) unreadCount++;
+            const item = document.createElement("div");
+            item.className = "notif-item";
+            if (n.read) item.style.opacity = "0.7";
+            item.innerHTML = `
+          <div class="notif-icon">${n.icon}</div>
+          <div class="notif-content">
+            <b>${n.title}</b>
+            <small>${n.desc} · ${n.time}</small>
+          </div>
+        `;
+            notifList.appendChild(item);
+          });
+          // Update badge
+          const badge = document.getElementById("bellBadge");
+          if (badge) {
+            badge.textContent = unreadCount > 0 ? unreadCount : "";
+            badge.style.display = unreadCount > 0 ? "grid" : "none";
+          }
+        }
+
+        // Toggle notifications panel
+        if (bellBtn) {
+          bellBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            notificationsPanel.classList.toggle("show");
+          });
+        }
+        // Close on click outside
+        document.addEventListener("click", (e) => {
+          if (
+            notificationsPanel &&
+            !notificationsPanel.contains(e.target) &&
+            e.target !== bellBtn
+          ) {
+            notificationsPanel.classList.remove("show");
+          }
+        });
+        // Mark all as read
+        const clearBtn = document.getElementById("clearNotifs");
+        if (clearBtn) {
+          clearBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            notifications.forEach((n) => (n.read = true));
+            renderNotifications();
+            showToast("All notifications marked as read");
+          });
+        }
+
+        // ===================== LOGIN PAGE LOGIC =====================
+        const loginCard = document.getElementById("loginCard");
+        const loginThemeBtn = document.getElementById("loginThemeToggle");
+        const loginForm = document.getElementById("loginForm");
+        const userInput = document.getElementById("username");
+        const passInput = document.getElementById("password");
+        const eyeBtn = document.getElementById("eyeBtn");
+        const submitBtn = document.getElementById("submitBtn");
+        const loginMessage = document.getElementById("loginMessage");
+        const forgot = document.getElementById("forgot");
+
+        // Clear inputs on load to prevent autofill remnants
+        userInput.value = "";
+        passInput.value = "";
+
+        // Theme toggle (shared)
+        function toggleTheme() {
+          const dark = root.getAttribute("data-theme") === "dark";
+          root.setAttribute("data-theme", dark ? "light" : "dark");
+          loginThemeBtn.textContent = dark ? "🌙" : "☀️";
+          document.getElementById("themeToggle").textContent = dark
+            ? "🌙"
+            : "☀️";
+        }
+        loginThemeBtn.addEventListener("click", toggleTheme);
+        document
+          .getElementById("themeToggle")
+          .addEventListener("click", toggleTheme);
+
+        // Role chips
+        document.querySelectorAll(".login-chip").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            document
+              .querySelectorAll(".login-chip")
+              .forEach((c) => c.setAttribute("aria-checked", "false"));
+            chip.setAttribute("aria-checked", "true");
+          });
+        });
+
+        // Show / hide password
+        eyeBtn.addEventListener("click", () => {
+          const show = passInput.type === "password";
+          passInput.type = show ? "text" : "password";
+          eyeBtn.setAttribute(
+            "aria-label",
+            show ? "Hide password" : "Show password",
+          );
+          eyeBtn.textContent = show ? "🙈" : "👁";
+        });
+
+        // Tilt effect (laptop/PC only)
+        if (
+          window.matchMedia(
+            "(min-width: 1024px) and (prefers-reduced-motion: no-preference)",
+          ).matches
+        ) {
+          loginCard.addEventListener("mousemove", (e) => {
+            const r = loginCard.getBoundingClientRect();
+            const x = (e.clientX - r.left) / r.width - 0.5;
+            const y = (e.clientY - r.top) / r.height - 0.5;
+            loginCard.style.transform = `rotateY(${x * 5}deg) rotateX(${-y * 5}deg)`;
+          });
+          loginCard.addEventListener("mouseleave", () => {
+            loginCard.style.transform = "";
+          });
+        }
+
+        // Button ripple
+        submitBtn.addEventListener("click", (e) => {
+          const r = submitBtn.getBoundingClientRect();
+          const size = Math.max(r.width, r.height);
+          const span = document.createElement("span");
+          span.className = "ripple";
+          span.style.width = span.style.height = size + "px";
+          span.style.left = e.clientX - r.left - size / 2 + "px";
+          span.style.top = e.clientY - r.top - size / 2 + "px";
+          submitBtn.appendChild(span);
+          setTimeout(() => span.remove(), 650);
+        });
+
+        // Forgot password
+        forgot.addEventListener("click", (e) => {
+          e.preventDefault();
+          showLoginMessage(
+            "error",
+            "Please contact your IT Administrator to reset your password.",
+          );
+        });
+
+        function showLoginMessage(type, text) {
+          loginMessage.className = "login-message show " + type;
+          loginMessage.textContent = text;
+        }
+
+        function setLoginError(fieldId, errorId, text) {
+          const field = document.getElementById(fieldId);
+          const wasError = field.classList.contains("error");
+          field.classList.toggle("error", Boolean(text));
+          if (text && !wasError) {
+            field.classList.remove("error");
+            void field.offsetWidth;
+            field.classList.add("error");
+          }
+          document.getElementById(errorId).textContent = text;
+        }
+
+        // Validation + login success
+        loginForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          let ok = true;
+
+          const u = userInput.value.trim();
+          if (!u) {
+            setLoginError("userField", "userError", "Username is required.");
+            ok = false;
+          } else if (!/^[A-Za-z0-9._-]{3,50}$/.test(u)) {
+            setLoginError(
+              "userField",
+              "userError",
+              "Use 3–50 letters, numbers, dots, dashes or underscores.",
+            );
+            ok = false;
+          } else setLoginError("userField", "userError", "");
+
+          if (!passInput.value) {
+            setLoginError("passField", "passError", "Password is required.");
+            ok = false;
+          } else if (passInput.value.length < 6) {
+            setLoginError(
+              "passField",
+              "passError",
+              "Password must be at least 6 characters.",
+            );
+            ok = false;
+          } else setLoginError("passField", "passError", "");
+
+          if (!ok) {
+            showLoginMessage("error", "Please fix the highlighted fields.");
+            return;
+          }
+
+          submitBtn.classList.add("loading");
+          submitBtn.disabled = true;
+          submitBtn.querySelector(".login-btn-text").textContent =
+            "Signing in...";
+
+          // Show the login loading popup
+          loginLoadingPopup.classList.add("show");
+
+          setTimeout(() => {
+            submitBtn.classList.remove("loading");
+            submitBtn.classList.add("success");
+
+            // Store chosen role and username
+            const selectedRole = document.querySelector(
+              '.login-chip[aria-checked="true"]',
+            ).dataset.role;
+            const roleKey = {
+              "Laboratory Staff": "lab",
+              Teacher: "teacher",
+              "School Admin": "admin",
+              "IT Admin": "it",
+            }[selectedRole];
+            sessionStorage.setItem("smarts_role", roleKey);
+            sessionStorage.setItem("smarts_user", u);
+
+            showLoginMessage(
+              "success",
+              "Login successful. Opening your dashboard...",
+            );
+
+            setTimeout(() => {
+              loginLoadingPopup.classList.remove("show");
+              loginPage.classList.add("hide");
+              dashboardApp.classList.remove("hidden");
+              initDashboard();
+            }, 800);
+          }, 1200);
+        });
+
+        ["username", "password"].forEach((id) => {
+          document.getElementById(id).addEventListener("input", () => {
+            const isUser = id === "username";
+            setLoginError(
+              isUser ? "userField" : "passField",
+              isUser ? "userError" : "passError",
+              "",
+            );
+          });
+        });
+
+        // ===================== DASHBOARD LOGIC =====================
+        let dashboardInitialized = false;
+        let currentView = "dashboard";
+
+        function initDashboard() {
+          if (dashboardInitialized) return;
+          dashboardInitialized = true;
+
+          const sidebar = document.getElementById("dashboardSidebar");
+          const overlay = document.getElementById("dashboardOverlay");
+          const menuBtn = document.getElementById("dashboardMenuBtn");
+          const roleSelect = document.getElementById("roleSelect");
+          const viewLoadingOverlay =
+            document.getElementById("viewLoadingOverlay");
+
+          // Greeting + date
+          const h = new Date().getHours();
+          const greetingTime =
+            h < 12
+              ? "Good morning"
+              : h < 18
+                ? "Good afternoon"
+                : "Good evening";
+          const savedUser = sessionStorage.getItem("smarts_user") || "User";
+          document.getElementById("greeting").textContent =
+            `${greetingTime}, ${savedUser}`;
+          document.getElementById("dateText").textContent =
+            new Date().toLocaleDateString(undefined, {
+              weekday: "long",
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            });
+
+          // Show user info in sidebar footer
+          const sideUserEl = document.getElementById("sideUser");
+          if (sideUserEl) sideUserEl.textContent = "@" + savedUser;
+
+          // Render initial notifications
+          renderNotifications();
+
+          // Mobile drawer
+          function openMenu(open) {
+            sidebar.classList.toggle("open", open);
+            overlay.classList.toggle("show", open);
+          }
+          menuBtn.addEventListener("click", () => openMenu(true));
+          overlay.addEventListener("click", () => openMenu(false));
+
+          // Navigation with loading state and content swap
+          document.querySelectorAll(".dashboard-nav-item").forEach((item) => {
+            item.addEventListener("click", () => {
+              if (item.dataset.view === currentView) return;
+
+              const viewName = item.textContent.trim().replace(/\s+\d+$/, "");
+
+              // Show loading overlay
+              viewLoadingOverlay.classList.add("show");
+
+              // Simulate loading delay
+              setTimeout(() => {
+                // Update active menu item
+                document
+                  .querySelectorAll(".dashboard-nav-item")
+                  .forEach((n) => n.classList.remove("active"));
+                item.classList.add("active");
+                currentView = item.dataset.view;
+
+                // Change content based on view
+                updateDashboardContent(currentView);
+
+                // Hide loading overlay
+                viewLoadingOverlay.classList.remove("show");
+
+                showToast(`${viewName} loaded`, "success");
+                if (window.innerWidth < 1100) openMenu(false);
+              }, 800);
+            });
+          });
+
+          // Role visibility
+          const roleNames = {
+            lab: "Lab Staff",
+            teacher: "Teacher",
+            admin: "School Admin",
+            it: "IT Admin",
+          };
+          function applyRole(role) {
+            document.getElementById("sideRole").textContent = roleNames[role];
+            document
+              .querySelectorAll(".dashboard-nav-item[data-roles]")
+              .forEach((item) => {
+                const allowed = item.dataset.roles.split(",");
+                const visible =
+                  allowed.includes("all") || allowed.includes(role);
+                item.classList.toggle("hidden", !visible);
+              });
+            showToast("Viewing as " + roleNames[role]);
+          }
+          roleSelect.addEventListener("change", (e) =>
+            applyRole(e.target.value),
+          );
+          const savedRole = sessionStorage.getItem("smarts_role") || "lab";
+          roleSelect.value = savedRole;
+          applyRole(savedRole);
+
+          // Logout
+          document
+            .getElementById("logoutBtn")
+            .addEventListener("click", (e) => {
+              e.preventDefault();
+              sessionStorage.clear();
+              dashboardApp.classList.add("hidden");
+              loginPage.classList.remove("hide");
+              // Reset login form state
+              loginForm.reset();
+              userInput.value = "";
+              passInput.value = "";
+              submitBtn.classList.remove("success", "loading");
+              submitBtn.disabled = false;
+              submitBtn.querySelector(".login-btn-text").textContent = "Login";
+              loginMessage.className = "login-message";
+              loginMessage.textContent = "";
+              setLoginError("userField", "userError", "");
+              setLoginError("passField", "passError", "");
+              dashboardInitialized = false;
+              currentView = "dashboard";
+
+              // Reset active nav item to Dashboard
+              document.querySelectorAll(".dashboard-nav-item").forEach((n) => {
+                n.classList.remove("active");
+                if (n.dataset.view === "dashboard") n.classList.add("active");
+              });
+
+              // Reset content area to dashboard view
+              updateDashboardContent("dashboard");
+            });
+
+          // Initialize content for dashboard
+          updateDashboardContent("dashboard");
+        }
+
+        // Function to update dashboard content based on navigation
+        function updateDashboardContent(view) {
+          const contentArea = document.getElementById("dashboardContentArea");
+
+          if (view === "dashboard") {
+            // Dashboard view with 0 stats and empty containers
+            contentArea.innerHTML = `
+          <section class="dashboard-kpis" id="kpiRow">
+            <div class="dashboard-card dashboard-kpi">
+              <div class="icon" style="background:#E8EBFF;color:#5B6CFF">📇</div>
+              <div class="label">RFID scans today</div>
+              <div class="value">0</div>
+              <div class="trend">No data yet</div>
+            </div>
+            <div class="dashboard-card dashboard-kpi">
+              <div class="icon" style="background:#E4F7EC;color:#1E9E62">✅</div>
+              <div class="label">Students present</div>
+              <div class="value">0</div>
+              <div class="trend">No data yet</div>
+            </div>
+            <div class="dashboard-card dashboard-kpi">
+              <div class="icon" style="background:#FFF4E0;color:#B77A10">⏰</div>
+              <div class="label">Late arrivals</div>
+              <div class="value">0</div>
+              <div class="trend">No data yet</div>
+            </div>
+            <div class="dashboard-card dashboard-kpi">
+              <div class="icon" style="background:#F3E8FF;color:#B56CFF">💬</div>
+              <div class="label">SMS sent to parents</div>
+              <div class="value">0</div>
+              <div class="trend">No data yet</div>
+            </div>
+          </section>
+
+          <section class="dashboard-grid" id="mainGrid">
+            <div class="dashboard-card">
+              <h3>Check-ins by monitoring point <small>Today</small></h3>
+              <div class="dashboard-bars" id="bars">
+                <div class="dashboard-bar-col"><div class="dashboard-bar" data-val="0" style="height:0"></div><div class="dashboard-bar-label">Computer Lab 1</div></div>
+                <div class="dashboard-bar-col"><div class="dashboard-bar" data-val="0" style="height:0"></div><div class="dashboard-bar-label">Computer Lab 2</div></div>
+                <div class="dashboard-bar-col"><div class="dashboard-bar" data-val="0" style="height:0"></div><div class="dashboard-bar-label">Lab 3 Networking</div></div>
+                <div class="dashboard-bar-col"><div class="dashboard-bar" data-val="0" style="height:0"></div><div class="dashboard-bar-label">Main Entrance</div></div>
+                <div class="dashboard-bar-col"><div class="dashboard-bar" data-val="0" style="height:0"></div><div class="dashboard-bar-label">Library Gate</div></div>
+              </div>
+            </div>
+
+            <div class="dashboard-card" id="smsCard">
+              <h3>SMS delivery <small>Parents / guardians</small></h3>
+              <div class="dashboard-ring-wrap">
+                <div class="dashboard-ring">
+                  <svg viewBox="0 0 120 120">
+                    <circle class="track" cx="60" cy="60" r="54"></circle>
+                    <circle class="fill" id="ringFill" cx="60" cy="60" r="54"></circle>
+                  </svg>
+                  <div class="center"><span id="ringPct">0%</span></div>
+                </div>
+                <div class="dashboard-ring-stats">
+                  <div><span>Delivered</span><b>0</b></div>
+                  <div><span>Pending</span><b>0</b></div>
+                  <div><span>Failed</span><b>0</b></div>
+                  <div><span>SMS credits left</span><b>0</b></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="dashboard-card">
+              <h3>RFID reader status <small>0 of 5 online</small></h3>
+              <div class="dashboard-readers">
+                <div class="dashboard-reader off"><span class="led"></span><div>Computer Lab 1<small>Offline</small></div></div>
+                <div class="dashboard-reader off"><span class="led"></span><div>Computer Lab 2<small>Offline</small></div></div>
+                <div class="dashboard-reader off"><span class="led"></span><div>Lab 3 (Networking)<small>Offline</small></div></div>
+                <div class="dashboard-reader off"><span class="led"></span><div>Main Entrance<small>Offline</small></div></div>
+                <div class="dashboard-reader off"><span class="led"></span><div>Library Gate<small>Offline</small></div></div>
+              </div>
+            </div>
+
+            <div class="dashboard-card full">
+              <h3>Recent reports <small>Generated by authorized staff</small></h3>
+              <div class="dashboard-report">
+                <div class="meta">No reports available<small>Check back later</small></div>
+                <button class="dashboard-btn-sm" disabled style="opacity:.5;cursor:not-allowed;">Download</button>
+              </div>
+              <div class="dashboard-report">
+                <div class="meta">No reports available<small>Check back later</small></div>
+                <button class="dashboard-btn-sm" disabled style="opacity:.5;cursor:not-allowed;">Download</button>
+              </div>
+            </div>
+          </section>
+        `;
+
+            // Initialize ring animation (0%)
+            setTimeout(() => {
+              const ringFill = document.getElementById("ringFill");
+              if (ringFill) {
+                const circumference = 2 * Math.PI * 54;
+                ringFill.style.strokeDasharray = circumference;
+                ringFill.style.strokeDashoffset = circumference;
+              }
+            }, 100);
+          } else if (view === "attendance") {
+            // Attendance Records - show check-in history for the logged in user
+            const savedUser = sessionStorage.getItem("smarts_user") || "User";
+            contentArea.innerHTML = `
+          <div class="dashboard-card full">
+            <h3>Check-in History <small>${savedUser}</small></h3>
+            <div class="dashboard-report">
+              <div class="meta"><b>Computer Lab 1</b><small>Today, 8:02 AM · UCLM-24-0147</small></div>
+              <span class="dashboard-btn-sm" style="background:#E4F7EC;color:#1E9E62;cursor:default;">Present</span>
+            </div>
+            <div class="dashboard-report">
+              <div class="meta"><b>Main Entrance</b><small>Yesterday, 1:15 PM · UCLM-24-0147</small></div>
+              <span class="dashboard-btn-sm" style="background:#E4F7EC;color:#1E9E62;cursor:default;">Present</span>
+            </div>
+            <div class="dashboard-report">
+              <div class="meta"><b>Lab 3 (Networking)</b><small>Dec 8, 8:45 AM · UCLM-24-0147</small></div>
+              <span class="dashboard-btn-sm" style="background:#FFF4E0;color:#B77A10;cursor:default;">Late</span>
+            </div>
+            <div class="dashboard-report">
+              <div class="meta"><b>Computer Lab 2</b><small>Dec 7, 9:10 AM · UCLM-24-0147</small></div>
+              <span class="dashboard-btn-sm" style="background:#E4F7EC;color:#1E9E62;cursor:default;">Present</span>
+            </div>
+          </div>
+        `;
+          } else {
+            // Show an empty container (no text) for other views
+            contentArea.innerHTML = `
+          <div class="dashboard-card full" style="display:flex;align-items:center;justify-content:center;min-height:400px;">
+          </div>
+        `;
+          }
+        }
+
+        // Expose updateDashboardContent globally
+        window.updateDashboardContent = updateDashboardContent;
+      })();
+    </script>
+  </body>
+</html>
