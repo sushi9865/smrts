@@ -1,0 +1,51 @@
+//System Analysis and Design Features Frontend 
+
+1. Fix the Military time change it to 12 hour time 
+2. Features add class scheduled 
+3. Features add delete or edit students info in the website
+
+
+// class styles and fonts in the website dashboard
+
+1. Features added in the website glass navigation bar and more. . .
+2. Features added some animations if the user log in or go to another dashboard or or any button in the website there 
+is a pop up window smooth animation on it loading button and logging in like that for example 
+3. Features added change the font of the whole website to fredoka
+4. Features added floats the button every button in the website smooth and float up and smooth animation
+5. Features added fade in animation if the cursor or mouse hover in the buttons or each buttons in the website fade in color. . .
+6. Features added make sure the theme chaging from the class log in number 1 has on it there whatever where you place it make sure the user is good and clean on it it has logo on it everydashboard . .
+7. Features added make sure the color fade in if the hover mouse color is on it in the buttons dashbaord up in the website same color but the animation must be good. . .
+8. Fix the SMS simulated make sure not that stick and label them together in the picture. . .
+
+// class log-in page and styles on it
+
+1. Features added make some theme changing in the website color dark theme or light theme or system theme make sure
+the system theme accurate to any other devices for exmaple other phone has dark mode so it automcatically go to dark mode
+2. Features added if the user filled up or the username and password is filled up the log in button animations fade in smooth and
+green button and logo on it light up green accurate and timing on it
+3. Features added the logo for theme has emoji on it change some nice and aehtestic emoji for the theme changing and some smooth choices below on it
+hover down chooses smooth animation
+4. Features added if the forgot password change some things inside of it there is another container that changes his or her password
+the old one must be accurate and remember and the new password and repeat current password
+5. Features added make sure same the things in the log in and  timing filled up from the Number 2 in the class log-in page and styles on it
+6. Sign as make sure it has smooth animation on it float up color fade in animation if the cursor hover on it appear fade in smooth
+7. Features added make sure the smooth loading animation must be accurate and good not fast smooth rotating on it. . .
+
+// class caution and try demo on it. . . incase only if its accurate or not. . .
+
+1. can you make real sms and guardians and database or database local save in csv file and the staff profile and audit logs and settings and location table
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+1.1 // System Analysis and Design Updated version and Features added still the same code. . .
+
+// class styles and fonts in the website dashboard
+
+1.1 Features added make sure the edit button from the Students section it has edit and delete change the edit and delete it has container or pop up button inside of it
+that has chanegs on it fix UI and UX  on it that has changes on it clear not pop up button and but container each for edit and delete
+1.2 Features added label the SMS simulated on it that has label the container not to press to each other
+
+// class log-in page and styles on it
+
+1.1 Features Fix the logo animation in the theme emoji make sure not to move on it just stay put but there is a choices on it for dark light and system theme. . .
+1.2 Features Fix the log in button if the user is completely filled the username and password make sure the log in button light up light green ready to sign in logic and make sure accurate. . .

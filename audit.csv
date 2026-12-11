@@ -1,0 +1,17 @@
+2026-12-11 23:07:35,admin,login
+2026-12-11 23:09:34,admin,logout
+2026-12-11 23:10:51,admin,login
+2026-12-11 23:12:26,admin,student_delete:1001
+2026-12-11 23:12:29,admin,student_delete:1002
+2026-12-11 23:13:11,admin,student_add:1001
+2026-12-11 23:14:23,admin,student_update:1001
+2026-12-11 23:16:40,admin,student_add:1002
+2026-12-11 23:22:29,admin,schedule_add
+2026-12-11 23:25:04,admin,logout
+2026-12-12 00:03:46,admin,login
+2026-12-12 00:05:14,admin,student_add:1003
+2026-12-12 00:05:35,admin,student_add:1004
+2026-12-12 00:22:11,admin,login
+2026-12-12 00:28:58,admin,login
+2026-12-12 00:33:49,admin,logout
+2026-12-12 00:36:21,admin,login

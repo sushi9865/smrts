@@ -1,0 +1,8 @@
+// class for java files instructions for UI and UX instructions
+
+// SmartsStation.java file
+
+1. Features added to make sure the design Ui on it. . . make it clean and design aethestic color on it. . .
+2. Features added to make sure the choices must be clean and rounded  for user check and choose on it. . .
+3. Features added to the make sure the make sure it clean and smooth accute UI and UX design on it. . .
+4. Features added make sure the font changes to fredoka
